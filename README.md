@@ -14,6 +14,8 @@ Credit to PabloRS98 for the original application.
 
 Remove your api key and do not upload env to github
 Make sure to remove the hashtag # before adding api key
+
+Press Windows + R and paste this exactly.
 notepad "%LOCALAPPDATA%\ContentMediaManager\source.env"
 
 [![CI](https://github.com/PabloRS98/Content-Media-Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/PabloRS98/Content-Media-Manager/actions/workflows/ci.yml)
