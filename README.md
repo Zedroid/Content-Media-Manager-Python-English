@@ -1,5 +1,16 @@
 # Media Catalog
+Why this fork exists
+I wanted to use Content Media Manager on Windows without having to keep Docker Desktop running in the background and consuming additional memory.
 
+This fork introduces:
+- Native Windows installation using Python and Uvicorn.
+- English movie, TV and book searches.
+- Improved search interface.
+- Fixes for missing search results.
+- One-click Windows startup.
+- Local SQLite storage.
+- No Docker dependency.
+Credit to PabloRS98 for the original application.
 [![CI](https://github.com/PabloRS98/Content-Media-Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/PabloRS98/Content-Media-Manager/actions/workflows/ci.yml)
 [![Docker image](https://img.shields.io/badge/image-ghcr.io-blue)](https://github.com/PabloRS98/Content-Media-Manager/pkgs/container/content-media-manager)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
