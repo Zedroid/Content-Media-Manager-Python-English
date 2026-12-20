@@ -11,6 +11,11 @@ This fork introduces:
 - Local SQLite storage.
 - No Docker dependency.
 Credit to PabloRS98 for the original application.
+
+Remove your api key and do not upload env to github
+Make sure to remove the hashtag # before adding api key
+notepad "%LOCALAPPDATA%\ContentMediaManager\source.env"
+
 [![CI](https://github.com/PabloRS98/Content-Media-Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/PabloRS98/Content-Media-Manager/actions/workflows/ci.yml)
 [![Docker image](https://img.shields.io/badge/image-ghcr.io-blue)](https://github.com/PabloRS98/Content-Media-Manager/pkgs/container/content-media-manager)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
