@@ -21,6 +21,11 @@ Press Windows + R and paste this exactly.
 
 notepad "%LOCALAPPDATA%\ContentMediaManager\source.env"
 
+
+<img width="800" height="379" alt="manual reordering" src="https://github.com/user-attachments/assets/0693590f-dd1d-4a1e-8f68-46741329dc23" />
+
+ 
+
 [![CI](https://github.com/PabloRS98/Content-Media-Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/PabloRS98/Content-Media-Manager/actions/workflows/ci.yml)
 [![Docker image](https://img.shields.io/badge/image-ghcr.io-blue)](https://github.com/PabloRS98/Content-Media-Manager/pkgs/container/content-media-manager)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
