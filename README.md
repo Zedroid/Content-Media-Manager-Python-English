@@ -5,6 +5,7 @@ I wanted to use Content Media Manager on Windows without having to keep Docker D
 This fork introduces:
 - Native Windows installation using Python and Uvicorn.
 - English movie, TV and book searches.
+- Manual reordering 
 - Improved search interface.
 - Fixes for missing search results.
 - One-click Windows startup.
