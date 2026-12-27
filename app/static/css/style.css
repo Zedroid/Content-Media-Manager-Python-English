@@ -1,3 +1,4 @@
+/* AMOLED BLACK */
 /* ============================================================
    Media Catalog — "Archivo vintage", versión refinada
    Papel envejecido y ébano, tinta sepia, latón como acento.
@@ -70,39 +71,38 @@
    Ver el script bloqueante de base.html. Mismos nombres que el claro: el
    resto del CSS se recolorea solo. Contraste de texto verificado (WCAG AA). */
 :root[data-theme="dark"] {
-    --accent: #d9a83e;
-    --accent-soft: #e8c46e;
-    --accent-ink: #1d1206;
+    --accent: #79baff;
+    --accent-soft: #a3d0ff;
+    --accent-ink: #000000;
 
-    --bg: #140b05;
-    --bg-soft: #0f0804;
-    --card: #1c1108;
-    --card-2: #24170c;
-    --sidebar: #110904;
-    --border: #2b1b0e;
-    --border-2: #3b2814;
-    --border-strong: #4a3018;
-    --text: #f3e6c8;
-    --text-2: #d3bf98;
-    --text-3: #a48c62;
-    --positive: #a3be78;
-    --negative: #e6926e;
-    --warning: #e0ae5e;
-    --stamp: #e0919e;
-    --star: #e8b84a;
+    --bg: #000000;
+    --bg-soft: #000000;
+    --card: #000000;
+    --card-2: #101010;
+    --sidebar: #000000;
+    --border: #303030;
+    --border-2: #464646;
+    --border-strong: #606060;
+    --text: #ffffff;
+    --text-2: #dddddd;
+    --text-3: #bbbbbb;
+    --positive: #7ee787;
+    --negative: #ff938c;
+    --warning: #ffc979;
+    --stamp: #92baff;
+    --star: #ffc857;
     --star-text: var(--star);
     --star-off: color-mix(in srgb, var(--text) 16%, transparent);
     --btn-top: color-mix(in srgb, var(--accent) 92%, #fff);
     --btn-hover: brightness(1.08);
-    /* #7d6842: 3,72:1 sobre --bg-soft (el fondo del campo), 3,47:1 sobre --card,
-       3,64:1 sobre --bg y 3,27:1 sobre --card-2. [R3-B32] */
-    --field-border: #7d6842;
+    
+    --field-border: #808080;
 
-    --c-libro: #d6a24c;
-    --c-pelicula: #e0796b;
-    --c-serie: #6fb5b5;
-    --c-videojuego: #a8bd73;
-    --c-podcast: #c497c4;
+    --c-libro: #90bdff;
+    --c-pelicula: #ff938c;
+    --c-serie: #59d9df;
+    --c-videojuego: #7ee787;
+    --c-podcast: #d2a8ff;
 
     --shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 12px 28px -16px rgba(0, 0, 0, .8);
     --shadow-lg: 0 2px 6px rgba(0, 0, 0, .6), 0 26px 50px -20px rgba(0, 0, 0, .9);
@@ -162,7 +162,12 @@ body::before {
     opacity: .05;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-:root[data-theme="dark"] body::before { opacity: .035; }
+:root[data-theme="dark"] body::before { display:none; }
+@media screen {
+ :root[data-theme="dark"] { background:#000; color-scheme:dark; }
+ :root[data-theme="dark"] button.mo-grip { background:#000; color:#fff; border-color:#777; }
+ :root[data-theme="dark"] .avatar, :root[data-theme="dark"] .media-card .cover .stars-num { color:#fff; }
+}
 
 h1, h2, h3, h4 { line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -0.01em; }
 /* h1 es el título de página (nombre de la obra, nombre de la lista): serif
