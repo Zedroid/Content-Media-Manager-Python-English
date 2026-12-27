@@ -206,8 +206,15 @@ def _config_alembic(target):
 
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     config = Config(os.path.join(raiz, "alembic.ini"))
-    config.set_main_option("script_location", os.path.join(raiz, "migrations"))
-    config.set_main_option("sqlalchemy.url", target.url.render_as_string(hide_password=False))
+    # ConfigParser treats a literal percent in a Windows folder as interpolation.
+    # Alembic also includes the .ini directory in every section as "here".
+    if "%" in raiz:
+        defaults = config.file_config["DEFAULT"]
+        defaults["here"] = defaults.get("here", raw=True).replace("%", "%%")
+    script_dir = os.path.join(raiz, "migrations")
+    url = target.url.render_as_string(hide_password=False)
+    config.set_main_option("script_location", script_dir.replace("%", "%%"))
+    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
     return config
 
 

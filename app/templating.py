@@ -19,6 +19,7 @@ from jinja2 import StrictUndefined
 
 from .catalogo_config import etiqueta_estado, etiquetas_de
 from .fechas import dia_y_mes, fecha_larga, mes_corto
+from .language import english, label
 
 # Ruta absoluta (relativa a este fichero), no "app/templates": una ruta
 # relativa al cwd solo funciona si el proceso arranca desde la raíz del repo.
@@ -34,6 +35,7 @@ templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 # devolviendo None. El patrón `{% if x is defined and x %}` sigue funcionando,
 # que es la forma correcta de preguntar por algo opcional.
 templates.env.undefined = StrictUndefined
+templates.env.globals.update(english=english, tr=label)
 
 _FILTER_PARAMS = ("tipo", "estado", "genero", "plataforma", "tiempo", "orden", "buscar")
 

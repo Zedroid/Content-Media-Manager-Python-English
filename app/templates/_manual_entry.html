@@ -1,0 +1,43 @@
+<dialog id="entry-dialog" aria-labelledby="entry-heading">
+    <button type="button" class="quiet icon-btn dialog-close" data-close-dialog aria-label="Close">{{ icon("x", 16) }}</button>
+    <h2 id="entry-heading">{{ icon("pencil", 18) }} Add manually</h2>
+    <form action="/manual-entry" method="post" data-noload id="entry-form">
+        <div id="entry-info" role="status"></div>
+        <label class="field wide">Title
+            <input name="title" required maxlength="255" autofocus autocomplete="off" placeholder="Enter a title">
+        </label>
+        <label class="field">Media type
+            <select name="media_type">
+            {% for key, label in [('videojuego','Game'),('libro','Book'),('pelicula','Movie'),('serie','TV series'),('podcast','Podcast')] %}
+                <option value="{{ key }}"{% if key == active_type %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+            </select>
+        </label>
+        <label class="field">Status
+            <select name="status">
+                <option value="pendiente">Planned</option>
+                <option value="en_progreso">In progress</option>
+                <option value="completado">Completed</option>
+                <option value="wishlist">Wishlist</option>
+                <option value="abandonado">Dropped</option>
+            </select>
+        </label>
+        {% if request.state.desktop_player %}
+        {% with player_kind='', saved_file='' %}{% include "_local_file.html" %}{% endwith %}
+        {% endif %}
+        <label class="field">Release year<input type="number" name="year" min="1" max="9999" placeholder="YYYY"></label>
+        <label class="field">Rating (0–5)<input name="stars" type="number" min="0" max="5" step=".5" placeholder="Unrated"></label>
+        <label class="field"><span id="entry-creator">Studio</span><input name="creator" maxlength="255"></label>
+        <label class="field">Hours to finish<input name="hours" type="number" min="0" max="100000" step="any"></label>
+        <div class="field wide">
+            <label for="entry-url">Cover</label>
+            <input type="url" name="cover_url" id="entry-url" placeholder="https://… image URL" maxlength="500">
+            {% include "_entry_cover.html" %}
+        </div>
+        <label class="field wide">Notes<textarea name="notes" rows="2"></textarea></label>
+        <div class="wide entry-actions">
+            <button type="submit" value="save" title="Ctrl + Enter">Save</button>
+            <button type="submit" class="ghost" value="again">Save &amp; add another</button>
+        </div>
+    </form>
+</dialog>

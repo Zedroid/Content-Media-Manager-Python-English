@@ -1,0 +1,34 @@
+Media Catalog for Windows | Local Play
+
+Install
+1. Stop the server with Ctrl+C. Back up C:\backlog\app and the data folder in
+   %LOCALAPPDATA%\ContentMediaManager before updating.
+2. Extract this ZIP. Copy the included app folder into C:\backlog and allow
+   Windows to merge the folders and replace matching files. Check that
+   C:\backlog\app\local_player.py exists. Keep your original Start.cmd.
+3. Run C:\backlog\Start.cmd and open http://127.0.0.1:8002/catalogo
+   on that same PC. Press Ctrl+F5. Select your usual catalogue account.
+
+Use
+* Press M for Add manually or open a title and press E to edit it.
+* Choose Game, Movie or TV series. Click Browse and select the file in Windows.
+  You can paste a full path into the File name box. Use Alt+Tab if the picker
+  opens behind your browser. Choose only trusted game executables.
+* Save (Guardar in the original editor). Play game, Play movie or Play video
+  appears on the title page. Saving alone never launches a file.
+* To move a link, browse to the new file and save. To remove it, choose Unlink
+  and save. Unlinking or deleting the entry leaves the actual file alone.
+* Use the direct local address for linking and playing. The controls are hidden
+  on the Tailscale URL, on remote devices and on non-Windows hosts.
+
+Files
+One file per title. Games use the actual .exe with its containing folder as
+the working directory. Shortcuts, launcher URLs and command arguments are
+not supported. Videos open with the Windows default app for the extension.
+Supported video extensions include MP4, MKV, AVI, MOV, M4V, WebM, WMV, MPG,
+MPEG, TS, M2TS, FLV, OGV and VOB. Use a local drive, not a network share.
+For a TV series, the link opens one video rather than selecting an episode.
+
+The path is saved in the local_player_files table in media.db on the first
+linked save. Files are never copied into the catalogue. Keep drive letters
+stable. Existing CSV and JSON exports do not include local links.

@@ -1,0 +1,21 @@
+Grouped catalogue update
+
+1. Stop the running server with Ctrl+C. Back up C:\backlog\app.
+2. Extract this ZIP, then copy its app folder into C:\backlog. Replace matching files.
+   Keep your existing Start.cmd, database and manual-order.sqlite3.
+3. Run Start.cmd. Refresh the catalogue on your PC or phone.
+
+In All media, use Sort > Media type. This is the default All media view when
+manual ordering is enabled in the Windows launcher. The direct link is
+http://127.0.0.1:8002/catalogo?orden=tipo on the PC. The same /catalogo?orden=tipo
+path works with the existing Tailscale address on the phone.
+
+Games, Books, Movies, TV series and Podcasts each start a new row. Empty sections
+are hidden. Counts reflect the current filters across all pages. Grid and list
+both work. With a saved order, new titles follow the existing ones in their
+own section. Drag or tap the numbers to change the order within a section.
+Sort > Manual shows the mixed order and lets you move titles across types.
+These two views share your saved ordering. Switching views alone does not
+rewrite it. For more than 120 titles, use Show all to see every section at once.
+
+This ZIP also includes the previous manual-entry and Local Play features.

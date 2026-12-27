@@ -2,21 +2,22 @@
 {% from "_icons.html" import icon %}
 {% from "_media_icon.html" import media_icon %}
 {% from "_card.html" import media_card %}
-{% set nombres_tipo = {"libro": "Libros", "pelicula": "Películas", "serie": "Series", "videojuego": "Juegos", "podcast": "Podcasts"} %}
+{% set nombres_tipo = {"libro": tr('Libros'), "pelicula": tr('Películas'), "serie": tr('Series'), "videojuego": tr('Juegos'), "podcast": "Podcasts"} %}
 {% set label_tipo = 'película' if tipo_filtro == 'pelicula' else ('juego' if tipo_filtro == 'videojuego' else ('serie' if tipo_filtro == 'serie' else ('podcast' if tipo_filtro == 'podcast' else 'libro'))) %}
-{% block title %}{{ nombres_tipo.get(tipo_filtro, "Catálogo") }} · Catálogo de Medios{% endblock %}
+{% block title %}{{ nombres_tipo.get(tipo_filtro, tr('Catálogo')) }} · {{ tr('Catálogo de Medios') }}{% endblock %}
 {% block content %}
 
 <header class="page-head"{% if tipo_filtro %} data-tipo="{{ tipo_filtro }}"{% endif %}>
     <div>
-        <span class="eyebrow">{% if tipo_filtro %}{{ media_icon(tipo_filtro, 13) }}{% else %}{{ icon("library-big", 13) }}{% endif %} Biblioteca</span>
-        <h1>{{ nombres_tipo.get(tipo_filtro, "Todo el catálogo") }}</h1>
+        <span class="eyebrow">{% if tipo_filtro %}{{ media_icon(tipo_filtro, 13) }}{% else %}{{ icon("library-big", 13) }}{% endif %} {{ tr('Biblioteca') }}</span>
+        <h1>{{ nombres_tipo.get(tipo_filtro, tr('Todo el catálogo')) }}</h1>
     </div>
     <div class="page-head-actions">
+        <button type="button" class="small" data-open-dialog="#entry-dialog">{{ icon("plus", 15) }} Add manually</button>
         {% if sin_portada > 0 %}
         <form method="post" action="/catalogo/completar-portadas" data-noload>
-            <button type="submit" class="btn warning small" title="Busca portadas automáticamente para {{ sin_portada }} ítems en segundo plano">
-                {{ icon("sparkles", 13) }} Buscar portadas ({{ sin_portada }} pendientes)
+            <button type="submit" class="btn warning small" title="{{ tr('Busca portadas automáticamente para') }} {{ sin_portada }} {{ tr('ítems en segundo plano') }}">
+                {{ icon("sparkles", 13) }} {{ tr('Buscar portadas') }} ({{ sin_portada }} {{ ('missing' if english() else 'pendientes') }})
             </button>
         </form>
         {% endif %}
@@ -27,6 +28,36 @@
    sea lo primero que se ve; se abre solo si el catálogo está vacío, o con la
    tecla "n", o llegando con #anadir desde la portada. #}
 <details class="card add-panel" id="anadir"{% if not items and not buscar and not estado_filtro %} open{% endif %}>
+    {% if english() %}
+    <summary>{{ icon("plus") }} Add to library <span class="subtle">Search by title</span></summary>
+    <form class="toolbar" action="/buscar" method="get" autocomplete="off"
+          hx-get="/buscar" hx-trigger="input delay:400ms, submit"
+          hx-target="#search-results" hx-sync="this:replace" hx-indicator="#search-spinner"
+          style="display:flex;flex-wrap:wrap;gap:.65rem;align-items:center">
+        <select id="tipo-select" name="tipo" aria-label="Media type" autocomplete="off"
+                style="display:block;width:auto;flex:0 1 150px;min-width:120px">
+            {% for kind, name in [('pelicula','Movies'),('libro','Books'),('serie','TV series'),('videojuego','Games'),('podcast','Podcasts')] %}
+            <option value="{{ kind }}"{% if kind == (tipo_filtro or 'pelicula') %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select>
+        {% if tipo_filtro == 'libro' %}
+        <select id="idioma-input" name="idioma" aria-label="Book language" autocomplete="off"
+                style="display:block;width:auto;flex:0 1 130px">
+            <option value="en" selected>English</option>
+            <option value="es">Spanish</option>
+        </select>
+        {% else %}
+        <input type="hidden" id="idioma-input" name="idioma" value="en">
+        {% endif %}
+        <label class="search-field lg grow" style="flex:1 1 230px;min-width:0">
+            {{ icon("search", 17) }}
+            <input type="text" id="q-input" name="q" placeholder="Enter a title" aria-label="Title"
+                   autocomplete="off" required minlength="2" data-hotkey-add>
+            <span id="search-spinner" class="htmx-indicator spinner"></span>
+        </label>
+        <button type="submit" class="btn">Search</button>
+    </form>
+    {% else %}
     <summary>{{ icon("plus") }} Añadir {{ label_tipo }} <span class="subtle">busca y autocompleta desde {{ "TMDB" if tipo_filtro in ("pelicula", "serie") else ("RAWG" if tipo_filtro == "videojuego" else ("iTunes" if tipo_filtro == "podcast" else "Open Library y Google Books")) }}</span></summary>
     <div class="toolbar">
         <select id="tipo-select" name="tipo" style="max-width: 150px; display: none;">
@@ -51,12 +82,13 @@
         </div>
         {% endif %}
     </div>
+    {% endif %}
     <div id="search-results" aria-live="polite"></div>
 </details>
 
 <section class="card">
-    <nav class="type-tabs" aria-label="Tipo de medio" style="margin-bottom:1rem">
-        <a href="/catalogo{{ build_qs(request, tipo=None, genero=None, tiempo=None, plataforma=None) }}" class="{{ 'active' if not tipo_filtro else '' }}">{{ icon("library-big", 15) }} Todo</a>
+    <nav class="type-tabs" aria-label="{{ tr('Tipo de medio') }}" style="margin-bottom:1rem">
+        <a href="/catalogo{{ build_qs(request, tipo=None, genero=None, tiempo=None, plataforma=None) }}" class="{{ 'active' if not tipo_filtro else '' }}">{{ icon("library-big", 15) }} {{ tr('Todo') }}</a>
         {% for t in media_types %}
         <a href="/catalogo?tipo={{ t.value }}" class="t-{{ t.value }} {{ 'active' if tipo_filtro == t.value else '' }}">{{ media_icon(t.value, 15) }} {{ nombres_tipo[t.value] }}</a>
         {% endfor %}
@@ -78,31 +110,31 @@
             <label class="search-field">
                 {{ icon("search", 15) }}
                 <input type="search" name="buscar" value="{{ buscar }}"
-                       placeholder="Buscar en mi catálogo: título, autor, género, saga…"
+                       placeholder="{{ tr('Buscar en mi catálogo: título, autor, género, saga…') }}"
                        autocomplete="off" data-hotkey-search>
                 {% if buscar %}
                 <a class="btn quiet small icon-btn" href="/catalogo{{ build_qs(request, buscar=None) }}"
-                   title="Quitar la búsqueda" aria-label="Quitar la búsqueda">{{ icon("x", 14) }}</a>
+                   title="{{ tr('Quitar la búsqueda') }}" aria-label="{{ tr('Quitar la búsqueda') }}">{{ icon("x", 14) }}</a>
                 {% endif %}
             </label>
         </form>
 
-        <span class="catalog-count"><span class="tag accent">{{ total }}</span> {{ "resultado" if total == 1 else "resultados" }}</span>
+        <span class="catalog-count"><span class="tag accent">{{ total }}</span> {{ tr('resultado') if total == 1 else tr('resultados') }}</span>
 
-        <div class="view-toggle" role="group" aria-label="Vista">
-            <button type="button" class="ghost small" data-view="grid" title="Cuadrícula" aria-label="Cuadrícula">{{ icon("layout-grid", 15) }}</button>
-            <button type="button" class="ghost small" data-view="list" title="Lista" aria-label="Lista">{{ icon("list", 15) }}</button>
+        <div class="view-toggle" role="group" aria-label="{{ tr('Vista') }}">
+            <button type="button" class="ghost small" data-view="grid" title="{{ tr('Cuadrícula') }}" aria-label="{{ tr('Cuadrícula') }}">{{ icon("layout-grid", 15) }}</button>
+            <button type="button" class="ghost small" data-view="list" title="{{ tr('Lista') }}" aria-label="{{ tr('Lista') }}">{{ icon("list", 15) }}</button>
         </div>
     </div>
 
-    <div class="filter-groups" style="margin-bottom:1.4rem">
+    <div class="filter-groups" style="margin-bottom:.95rem">
         <details class="filter-dd{{ ' has-value' if estado_filtro else '' }}">
-            <summary>Estado {% if estado_filtro %}<span class="filter-dd-current">{{ status_labels.get(estado_filtro) }}</span>{% endif %} {{ icon("chevron-down", 13) }}</summary>
+            <summary>{{ tr('Estado') }} {% if estado_filtro %}<span class="filter-dd-current">{{ tr(status_labels.get(estado_filtro)) }}</span>{% endif %} {{ icon("chevron-down", 13) }}</summary>
             <div class="filter-dd-panel">
                 <div class="chips">
-                    <a href="/catalogo{{ build_qs(request, estado=None) }}" class="{{ 'active' if not estado_filtro else '' }}">Todos</a>
+                    <a href="/catalogo{{ build_qs(request, estado=None) }}" class="{{ 'active' if not estado_filtro else '' }}">{{ tr('Todos') }}</a>
                     {% for s in statuses %}
-                    <a href="/catalogo{{ build_qs(request, estado=s.value) }}" class="{{ 'active' if estado_filtro == s.value else '' }}">{{ status_labels.get(s.value) }}</a>
+                    <a href="/catalogo{{ build_qs(request, estado=s.value) }}" class="{{ 'active' if estado_filtro == s.value else '' }}">{{ tr(status_labels.get(s.value)) }}</a>
                     {% endfor %}
                 </div>
             </div>
@@ -110,17 +142,17 @@
 
         {% if generos_disponibles %}
         <details class="filter-dd{{ ' has-value' if genero_filtro else '' }}">
-            <summary>Género {% if genero_filtro %}<span class="filter-dd-current">{{ genero_filtro }}</span>{% endif %} {{ icon("chevron-down", 13) }}</summary>
+            <summary>{{ tr('Género') }} {% if genero_filtro %}<span class="filter-dd-current">{{ genero_filtro }}</span>{% endif %} {{ icon("chevron-down", 13) }}</summary>
             <div class="filter-dd-panel">
                 <div class="chips">
-                    <a href="/catalogo{{ build_qs(request, genero=None) }}" class="{{ 'active' if not genero_filtro else '' }}">Todos</a>
+                    <a href="/catalogo{{ build_qs(request, genero=None) }}" class="{{ 'active' if not genero_filtro else '' }}">{{ tr('Todos') }}</a>
                     {% for g in generos_disponibles %}
                     <a href="/catalogo{{ build_qs(request, genero=g) }}" class="{{ 'active' if genero_filtro == g else '' }}">{{ g }}</a>
                     {% endfor %}
                     {# Donde se necesita: si acabas de ver "Sci-Fi" y "Ciencia
                        ficción" en la misma lista, el sitio para arreglarlo
                        está a un clic. #}
-                    <a href="/generos" class="chip-link">{{ icon("pencil", 12) }} gestionar</a>
+                    <a href="/generos" class="chip-link">{{ icon("pencil", 12) }} {{ tr('gestionar') }}</a>
                 </div>
             </div>
         </details>
@@ -130,10 +162,10 @@
            desplegable vacío ocupando sitio. #}
         {% if plataformas_disponibles %}
         <details class="filter-dd{{ ' has-value' if plataforma_filtro else '' }}">
-            <summary>Dónde {% if plataforma_filtro %}<span class="filter-dd-current">{{ plataforma_filtro }}</span>{% endif %} {{ icon("chevron-down", 13) }}</summary>
+            <summary>{{ tr('Dónde') }} {% if plataforma_filtro %}<span class="filter-dd-current">{{ plataforma_filtro }}</span>{% endif %} {{ icon("chevron-down", 13) }}</summary>
             <div class="filter-dd-panel">
                 <div class="chips">
-                    <a href="/catalogo{{ build_qs(request, plataforma=None) }}" class="{{ 'active' if not plataforma_filtro else '' }}">Todas</a>
+                    <a href="/catalogo{{ build_qs(request, plataforma=None) }}" class="{{ 'active' if not plataforma_filtro else '' }}">{{ tr('Todas') }}</a>
                     {% for p in plataformas_disponibles %}
                     <a href="/catalogo{{ build_qs(request, plataforma=p) }}" class="{{ 'active' if plataforma_filtro == p else '' }}">{{ p }}</a>
                     {% endfor %}
@@ -144,12 +176,12 @@
 
         {% if tiempos_disponibles %}
         <details class="filter-dd{{ ' has-value' if tiempo_filtro else '' }}">
-            <summary>Duración {% if tiempo_label %}<span class="filter-dd-current">{{ tiempo_label }}</span>{% endif %} {{ icon("chevron-down", 13) }}</summary>
+            <summary>{{ tr('Duración') }} {% if tiempo_label %}<span class="filter-dd-current">{{ tr(tiempo_label) }}</span>{% endif %} {{ icon("chevron-down", 13) }}</summary>
             <div class="filter-dd-panel">
                 <div class="chips">
-                    <a href="/catalogo{{ build_qs(request, tiempo=None) }}" class="{{ 'active' if not tiempo_filtro else '' }}">Cualquiera</a>
+                    <a href="/catalogo{{ build_qs(request, tiempo=None) }}" class="{{ 'active' if not tiempo_filtro else '' }}">{{ tr('Cualquiera') }}</a>
                     {% for val, label in tiempos_disponibles %}
-                    <a href="/catalogo{{ build_qs(request, tiempo=val) }}" class="{{ 'active' if tiempo_filtro == val else '' }}">{{ label }}</a>
+                    <a href="/catalogo{{ build_qs(request, tiempo=val) }}" class="{{ 'active' if tiempo_filtro == val else '' }}">{{ tr(label) }}</a>
                     {% endfor %}
                 </div>
             </div>
@@ -157,24 +189,39 @@
         {% endif %}
 
         <details class="filter-dd">
-            <summary>Orden <span class="filter-dd-current">{{ orden_label }}</span> {{ icon("chevron-down", 13) }}</summary>
+            <summary>{{ tr('Orden') }} <span class="filter-dd-current">{{ tr(orden_label) }}</span> {{ icon("chevron-down", 13) }}</summary>
             <div class="filter-dd-panel">
                 <div class="chips">
                     {% for key, label in ordenes %}
-                    <a href="/catalogo{{ build_qs(request, orden=key) }}" class="{{ 'active' if orden == key else '' }}">{{ label }}</a>
+                    <a href="/catalogo{{ build_qs(request, orden=key) }}" class="{{ 'active' if orden == key else '' }}">{{ tr(label) }}</a>
                     {% endfor %}
                 </div>
             </div>
         </details>
 
         {% if estado_filtro or genero_filtro or plataforma_filtro or tiempo_filtro or buscar %}
-        <a href="/catalogo{{ build_qs(request, estado=None, genero=None, plataforma=None, tiempo=None, buscar=None) }}" class="filter-reset">{{ icon("x", 13) }} Quitar filtros</a>
+        <a href="/catalogo{{ build_qs(request, estado=None, genero=None, plataforma=None, tiempo=None, buscar=None) }}" class="filter-reset">{{ icon("x", 13) }} {{ tr('Quitar filtros') }}</a>
         {% endif %}
     </div>
 
     {% if items %}
-    <div class="grid-cards" id="catalog-grid">
-        {% for item in items %}{{ media_card(item) }}{% endfor %}
+    {% if manual %}
+        {% include "_manual_bar.html" %}
+    {% elif items|length > 1 or total > 1 %}
+        <p class="hint"><a class="btn small ghost" href="/catalogo{{ build_qs(request, orden='manual') }}">{{ 'Switch to manual order' if english() else 'Cambiar a orden manual' }}</a> {{ 'to drag and drop covers.' if english() else 'para arrastrar y soltar portadas.' }}</p>
+    {% endif %}
+    <div class="grid-cards" id="catalog-grid"{% if manual %} data-manual-grid{% endif %}>
+        {% for item in items %}
+            {% if orden == 'tipo' and loop.changed(item.media_type.value) %}
+            {% set kind = item.media_type.value %}
+            {% set section = manual.sections[kind] %}
+            <h2 class="media-section" data-tipo="{{ kind }}" data-first="{{ section.first }}" data-last="{{ section.last }}">
+                {{ media_icon(kind, 19) }} <span>{{ nombres_tipo[kind] }}</span>
+                <span class="section-count">{{ section.count }}</span>
+            </h2>
+            {% endif %}
+            {{ media_card(item) }}
+        {% endfor %}
     </div>
 
     {% if total_paginas > 1 %}
@@ -183,14 +230,14 @@
            la concatenación a mano que había aquí, un género con "&" o "#"
            (Sci-Fi & Fantasy, Action & Adventure... reales en TMDB) partía la
            URL y el filtro se perdía al cambiar de página. #}
-        {% if pagina > 1 %}<a class="btn ghost small" href="/catalogo{{ build_qs(request, pagina=pagina - 1) }}">{{ icon("chevron-left", 14) }} Anterior</a>{% endif %}
-        <span class="subtle">Página {{ pagina }} de {{ total_paginas }}</span>
-        {% if pagina < total_paginas %}<a class="btn ghost small" href="/catalogo{{ build_qs(request, pagina=pagina + 1) }}">Siguiente {{ icon("chevron-right", 14) }}</a>{% endif %}
+        {% if pagina > 1 %}<a class="btn ghost small" href="/catalogo{{ build_qs(request, pagina=pagina - 1) }}">{{ icon("chevron-left", 14) }} {{ tr('Anterior') }}</a>{% endif %}
+        <span class="subtle">{{ tr('Página') }} {{ pagina }} {{ 'of' if english() else 'de' }} {{ total_paginas }}</span>
+        {% if pagina < total_paginas %}<a class="btn ghost small" href="/catalogo{{ build_qs(request, pagina=pagina + 1) }}">{{ tr('Siguiente') }} {{ icon("chevron-right", 14) }}</a>{% endif %}
     </div>
     {% endif %}
 
     {% else %}
-    <div class="empty">{{ icon("inbox", 28) }} Nada por aquí todavía. {% if tipo_filtro or estado_filtro or buscar %}Prueba a quitar los filtros, o busca{% else %}Busca{% endif %} un título en «Añadir» para empezar.</div>
+    <div class="empty">{{ icon("inbox", 28) }} {{ tr('Nada por aquí todavía.') }} {% if tipo_filtro or estado_filtro or buscar %}{{ tr('Prueba a quitar los filtros, o busca') }}{% else %}{{ tr('Busca') }}{% endif %} {{ tr('un título en «Añadir» para empezar.') }}</div>
     {% endif %}
 </section>
 

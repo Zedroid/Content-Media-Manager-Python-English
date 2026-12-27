@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
+from . import local_player
 from .config import ENV_FILE, settings
 from .csrf import CSRFProtectionMiddleware
 from .cuentas import asegurar_cuenta_inicial, secreto_de_sesion
@@ -223,6 +224,7 @@ async def cuenta_en_la_plantilla(request: Request, call_next):
     segunda sesión -- y `/cuentas`, la única vista sin cuenta, se pinta igual.
     """
     request.state.cuenta_abierta = None
+    request.state.desktop_player = local_player.desktop_request(request)
     return await call_next(request)
 
 

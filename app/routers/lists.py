@@ -10,7 +10,9 @@ from fastapi import APIRouter, Depends, Form, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from .. import manual_order
 from ..auth import verify_auth
+from ..config import settings
 from ..cuentas import item_de, items_de, lista_de, listas_de, usuario_actual
 from ..database import get_db
 from ..flash import redirect_flash
@@ -89,7 +91,9 @@ def list_lists(request: Request, db: Session = Depends(get_db), usuario: Usuario
         .order_by(Lista.id).all()
     ]
     manuales = listas_de(db, usuario).filter(Lista.filtro_estado.is_(None)).order_by(Lista.name).all()
-    return templates.TemplateResponse(request, "listas.html", {"dinamicas": dinamicas, "listas": manuales})
+    return templates.TemplateResponse(request, "listas.html", {
+        "dinamicas": dinamicas, "listas": manuales, "order_enabled": settings.catalog_manual_order,
+    })
 
 
 @router.post("/listas")
@@ -114,7 +118,11 @@ def list_detail(
     lista = lista_de(db, usuario, list_id)
     if not lista:
         return redirect_flash("/listas", "La lista ya no existe", "error")
-    if lista.filtro_estado:
+    manual = None
+    if settings.catalog_manual_order:
+        query = manual_order.list_query(db, usuario, lista)
+        items, manual, _, _ = manual_order.page_for(query, usuario, collection=lista)
+    elif lista.filtro_estado:
         items = (
             items_de(db, usuario)
             .filter(MediaItem.status == MediaStatus(lista.filtro_estado))
@@ -128,6 +136,7 @@ def list_detail(
     episodios.precalcular(db, items)
     return templates.TemplateResponse(request, "lista_detail.html", {
         "lista": lista, "items": items, "es_dinamica": bool(lista.filtro_estado),
+        "manual": manual,
     })
 
 

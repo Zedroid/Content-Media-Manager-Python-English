@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request
 from sqlalchemy import extract, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
-from .. import fechas, numeros
+from .. import local_player, manual_entry, fechas, manual_order, numeros
 from ..auth import verify_auth
 from ..catalogo_config import etiqueta_estado, etiquetas_de, etiquetas_de_duracion
 from ..config import settings
@@ -49,6 +49,10 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["catalogo"], dependencies=[Depends(verify_auth)])
 
+router.include_router(manual_entry.router)
+router.include_router(local_player.router)
+router.add_api_route("/manual-order", manual_order.save_move, methods=["POST"])
+
 PER_PAGE = 24
 
 # Las claves VAN EN LA URL, así que son ASCII: mezclaban acentuadas con sin
@@ -56,6 +60,8 @@ PER_PAGE = 24
 # que percent-encodearla --`?orden=a%C3%B1o`-- para escribirla a mano o
 # copiarla. Las etiquetas visibles sí llevan tilde: es lo que se lee. [MC-B7]
 ORDERINGS = {
+    "tipo": ("Tipo de medio", lambda q: q),
+    "manual": ("Manual", lambda q: q),
     "recientes": ("Actividad reciente", lambda q: q.order_by(MediaItem.updated_at.desc())),
     "anadido": ("Fecha de añadido", lambda q: q.order_by(MediaItem.created_at.desc())),
     "alfabetico": ("Alfabético", lambda q: q.order_by(func.lower(MediaItem.title))),
@@ -110,6 +116,28 @@ def _opciones_de_filtro(mt: MediaType | None, tiempo: str | None, orden: str) ->
     }
 
 
+def _catalog_page(query, usuario: Usuario, orden: str | None, pagina: int, expand: bool):
+    """Resolve sorting and page size together so the template sees consistent totals."""
+    if orden is None:
+        orden = "manual" if settings.catalog_manual_order else "recientes"
+    orden = ALIAS_DE_ORDEN.get(orden, orden)
+    orden = orden if orden in ORDERINGS else "recientes"
+    query = ORDERINGS[orden][1](query)
+
+    manual = None
+    if orden in ("manual", "tipo"):
+        items, manual, pagina, total_paginas = manual_order.page_for(
+            query, usuario, page=pagina, show_all=expand, grouped=orden == "tipo"
+        )
+        total = manual["total"]
+    else:
+        total = query.count()
+        total_paginas = max(1, ceil(total / PER_PAGE))
+        pagina = min(max(1, pagina), total_paginas)
+        items = query.offset((pagina - 1) * PER_PAGE).limit(PER_PAGE).all()
+    return orden, items, manual, pagina, total_paginas, total
+
+
 @router.get("/catalogo")
 def list_catalog(
     request: Request,
@@ -118,7 +146,7 @@ def list_catalog(
     genero: str | None = None,
     plataforma: str | None = None,
     tiempo: str | None = None,
-    orden: str = "recientes",
+    orden: str | None = None,
     pagina: int = 1,
     # El buscador del catálogo. Ojo, no confundir con el `q` de `/buscar`, que
     # consulta las APIs externas para AÑADIR: este busca en lo que ya tienes.
@@ -132,14 +160,11 @@ def list_catalog(
         db, items_de(db, usuario), mt, ms, genero, tiempo, buscar, plataforma
     )
 
-    orden = ALIAS_DE_ORDEN.get(orden, orden)
-    orden = orden if orden in ORDERINGS else "recientes"
-    query = ORDERINGS[orden][1](query)
-
-    total = query.count()
-    total_paginas = max(1, ceil(total / PER_PAGE))
-    pagina = min(max(1, pagina), total_paginas)
-    items = query.offset((pagina - 1) * PER_PAGE).limit(PER_PAGE).all()
+    if orden is None and mt is None and settings.catalog_manual_order:
+        orden = "tipo"
+    orden, items, manual, pagina, total_paginas, total = _catalog_page(
+        query, usuario, orden, pagina, expand=request.query_params.get("expand") == "1"
+    )
     # Los recuentos de episodios de toda la página, de una vez: cada tarjeta
     # los pedía por su cuenta y eran una consulta por serie (MC-X2).
     episodios.precalcular(db, items)
@@ -161,6 +186,7 @@ def list_catalog(
         "tiempo_filtro": tiempo,
         "buscar": buscar or "",
         "orden": orden,
+        "manual": manual,
         "ordenes": [(k, v[0]) for k, v in ORDERINGS.items()],
         "pagina": pagina,
         "total_paginas": total_paginas,
@@ -249,11 +275,12 @@ def search_external(
     tipo: str,
     request: Request,
     q: str = "",
-    idioma: str = "es",
+    idioma: str | None = None,
+    fill_item: int | None = None,
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(usuario_actual),
 ):
-    idioma = idioma if idioma in ("es", "en") else "es"
+    idioma = idioma if idioma in ("es", "en") else settings.catalog_language
     results = []
     source = None
     if q and len(q.strip()) >= 2:
@@ -287,7 +314,7 @@ def search_external(
                        "serie": ("TMDB_API_KEY", settings.tmdb_api_key),
                        "videojuego": ("RAWG_API_KEY", settings.rawg_api_key)}.get(tipo)
     return templates.TemplateResponse(request, "search_results.html", {
-        "results": results, "tipo": tipo, "source": source, "idioma": idioma,
+        "fill_item": fill_item, "results": results, "tipo": tipo, "source": source, "idioma": idioma,
         "demasiado_corta": len(q.strip()) < 2,
         "falta_clave": clave_necesaria[0] if clave_necesaria and not clave_necesaria[1] else None,
     })
@@ -436,6 +463,7 @@ def item_detail(
         "related": related,
         "all_lists": all_lists,
         "item_lists": item_lists,
+        "player_link": local_player.linked_file(db, item, request),
         "statuses": list(MediaStatus),
         "priorities": list(Priority),
     })
@@ -444,9 +472,14 @@ def item_detail(
 @router.post("/item/{item_id}/actualizar")
 def update_item(
     item_id: int,
+    request: Request,
+    file_token: str = Form(""),
+    unlink_file: bool = Form(False),
     title: str = Form(...),
     status: MediaStatus = Form(...),
     priority: Priority = Form(Priority.MEDIA),
+    cover_data: str = Form(""),
+    remove_cover: bool = Form(False),
     year: str = Form(""),
     creator: str = Form(""),
     cover_url: str = Form(""),
@@ -469,12 +502,13 @@ def update_item(
     if not item:
         return redirect_flash("/catalogo", "El ítem ya no existe", "error")
 
+    local_player.save_link(request, db, item, file_token, unlink_file)
     item.title = title.strip() or item.title
     item.year = numeros.entero(year, numeros.AÑO)
     item.creator = creator.strip() or None
     # safe_external_url y no strip() a secas: el campo es editable a mano y se
     # autorrellena desde seis APIs, y su valor acaba en el src de un <img>.
-    item.cover_url = safe_external_url(cover_url)
+    manual_entry.set_cover(db, item, cover_url, cover_data, remove_cover)
     generos_svc.asignar(db, item, genres)
     item.plataforma = plataforma.strip() or None
     item.saga = saga.strip() or None

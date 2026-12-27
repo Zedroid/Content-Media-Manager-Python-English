@@ -1,7 +1,9 @@
 """Configuracion centralizada via variables de entorno (.env)."""
+import os
 from pathlib import Path
+from typing import Literal
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_PASSWORD = "changeme"
@@ -12,13 +14,31 @@ MIN_PASSWORD_LENGTH = 8
 # arranca desde la raiz del repo, y si no, pydantic-settings no encuentra el
 # fichero, no lanza ningun error y la app se levanta en silencio con toda la
 # configuracion por defecto -- es decir, con ENABLE_AUTH a false y sin claves.
-ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+_repo_env = Path(__file__).resolve().parent.parent / ".env"
+# The Windows launcher keeps private settings out of the checkout.
+ENV_FILE = Path(os.getenv("CMM_ENV_FILE") or _repo_env).resolve()
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE, env_file_encoding="utf-8-sig", extra="ignore", hide_input_in_errors=True
+    )
 
     app_name: str = "Catalogo de Medios"
+
+    # The Windows entry point requests English. Preserve the existing
+    # language for other installations unless they opt in.
+    catalog_language: Literal["es", "en"] = "es"
+    catalog_manual_order: bool = False
+    tmdb_language_override: str = Field(default="", validation_alias="TMDB_LANGUAGE")
+
+    @property
+    def tmdb_language(self) -> str:
+        return self.tmdb_language_override.strip() or ("en-US" if self.catalog_language == "en" else "es-ES")
+
+    @tmdb_language.setter
+    def tmdb_language(self, language: str) -> None:
+        self.tmdb_language_override = language
 
     # Autenticacion HTTP Basic opcional (recomendado activar si se expone via VPN)
     enable_auth: bool = False
@@ -33,7 +53,6 @@ class Settings(BaseSettings):
 
     # Claves gratuitas para autocompletar metadatos (dejar vacio desactiva esa busqueda)
     tmdb_api_key: str = ""
-    tmdb_language: str = "es-ES"
     rawg_api_key: str = ""
     google_books_api_key: str = ""
 
@@ -85,11 +104,6 @@ class Settings(BaseSettings):
 
     def allowed_host_names(self) -> set[str]:
         return {h.strip().lower().rstrip(".") for h in self.allowed_hosts.split(",") if h.strip()}
-
-    @field_validator("tmdb_language")
-    @classmethod
-    def _idioma_tmdb(cls, value: str) -> str:
-        return value.strip() or "es-ES"
 
     @model_validator(mode="after")
     def _reject_insecure_password(self) -> "Settings":

@@ -1,42 +1,43 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 {% from "_card.html" import media_card %}
-{% block title %}{{ lista.name }} · Listas{% endblock %}
+{% block title %}{{ tr(lista.name) if es_dinamica else lista.name }} · {{ tr("Listas") }}{% endblock %}
 {% block content %}
 
-<a href="/listas" class="back-link">{{ icon("chevron-left", 15) }} Todas las listas</a>
+<a href="/listas" class="back-link">{{ icon("chevron-left", 15) }} {{ tr('Todas las listas') }}</a>
 
 <header class="page-head">
     <div>
-        <span class="eyebrow">{{ icon("refresh-cw" if es_dinamica else "list", 13) }} {{ "Vista automática" if es_dinamica else "Lista" }}</span>
-        <h1>{{ lista.name }} <span class="tag accent">{{ items|length }}</span></h1>
+        <span class="eyebrow">{{ icon("refresh-cw" if es_dinamica else "list", 13) }} {{ tr("Vista automática") if es_dinamica else tr("Lista") }}</span>
+        <h1>{{ tr(lista.name) if es_dinamica else lista.name }} <span class="tag accent">{{ items|length }}</span></h1>
         {% if es_dinamica %}
-        <p class="lead">Se actualiza sola según el estado de cada ítem.</p>
+        <p class="lead">{{ tr('Se actualiza sola según el estado de cada ítem.') }}</p>
         {% endif %}
     </div>
     {% if not es_dinamica %}
-    <form method="post" action="/listas/{{ lista.id }}/eliminar" data-confirm="¿Eliminar la lista &quot;{{ lista.name }}&quot;? (los ítems no se borran)">
-        <button type="submit" class="danger small">{{ icon("trash-2", 13) }} Eliminar lista</button>
+    <form method="post" action="/listas/{{ lista.id }}/eliminar" data-confirm="{{ tr('¿Eliminar la lista') }} &quot;{{ tr(lista.name) if es_dinamica else lista.name }}&quot;{{ tr('? (los ítems no se borran)') }}">
+        <button type="submit" class="danger small">{{ icon("trash-2", 13) }} {{ tr('Eliminar lista') }}</button>
     </form>
     {% endif %}
 </header>
 
 <section class="card">
     {% if items %}
-    <div class="grid-cards">
+    {% if manual %}{% include "_manual_bar.html" %}{% endif %}
+    <div class="grid-cards"{% if manual %} data-manual-grid{% endif %}>
         {% for item in items %}
         {% if es_dinamica %}{{ media_card(item) }}{% else %}
         <div class="list-entry">
             {{ media_card(item) }}
             <form method="post" action="/listas/{{ lista.id }}/quitar/{{ item.id }}">
-                <button type="submit" class="quiet small">{{ icon("x", 13) }} Quitar</button>
+                <button type="submit" class="quiet small">{{ icon("x", 13) }} {{ tr('Quitar') }}</button>
             </form>
         </div>
         {% endif %}
         {% endfor %}
     </div>
     {% else %}
-    <div class="empty">{{ icon("inbox", 28) }} {{ "Nada con este estado todavía." if es_dinamica else "Lista vacía. Añádele ítems desde la ficha de cada uno." }}</div>
+    <div class="empty">{{ icon("inbox", 28) }} {{ tr("Nada con este estado todavía.") if es_dinamica else tr("Lista vacía. Añádele ítems desde la ficha de cada uno.") }}</div>
     {% endif %}
 </section>
 

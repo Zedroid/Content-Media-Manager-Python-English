@@ -89,11 +89,18 @@
             {% endif %}
 
             <div class="detail-actions">
-                <button type="button" class="ghost" data-open-dialog="#dlg-edit" data-hotkey-edit title="Editar (e)">{{ icon("pencil", 14) }} Editar</button>
+                {% if player_link %}
+                <button type="button" class="player-start" data-play="/item/{{ item.id }}/play" data-revision="{{ player_link.revision }}" title="{{ player_link.path }}">
+                    {{ icon("play", 17) }} {{ 'Play game' if tipo == 'videojuego' else ('Play movie' if tipo == 'pelicula' else 'Play video') }}
+                </button>
+                {% endif %}
+                <button type="button" class="ghost" data-open-dialog="#dlg-edit" data-hotkey-edit title="Edit (E)">{{ icon("pencil", 14) }} {{ "Edit" if english() else "Editar" }}</button>
+                <button type="button" class="ghost" data-open-dialog="#fill-dialog">{{ icon("search", 14) }} Find metadata</button>
                 <form method="post" action="/item/{{ item.id }}/eliminar" data-confirm="¿Eliminar &quot;{{ item.title }}&quot;?">
                     <button type="submit" class="quiet">{{ icon("trash-2", 14) }} Eliminar</button>
                 </form>
             </div>
+            {% if player_link %}<div id="play-feedback" class="subtle" role="status"></div>{% endif %}
         </div>
     </div>
 </section>
@@ -214,6 +221,18 @@
 </section>
 {% endif %}
 
+<dialog id="fill-dialog" aria-labelledby="fill-heading">
+    <button type="button" class="quiet icon-btn dialog-close" data-close-dialog aria-label="Close">{{ icon("x", 16) }}</button>
+    <h2 id="fill-heading">Find metadata</h2>
+    <p class="subtle">Choose a match to fill missing details. Your title, rating, notes and existing cover stay unchanged.</p>
+    <form hx-get="/buscar" hx-target="#fill-results" data-noload>
+        <input type="hidden" name="tipo" value="{{ item.media_type.value }}">
+        <input type="hidden" name="fill_item" value="{{ item.id }}">
+        <input name="q" required minlength="2" value="{{ item.title }}" aria-label="Search title">
+        <button type="submit">Search</button>
+    </form>
+    <div id="fill-results" aria-live="polite"></div>
+</dialog>
 <dialog id="dlg-edit" aria-labelledby="dlg-edit-titulo">
     <button type="button" class="quiet icon-btn dialog-close" data-close-dialog aria-label="Cerrar">{{ icon("x", 16) }}</button>
     <h2 id="dlg-edit-titulo">{{ icon("pencil") }} Editar «{{ item.title|truncate(34) }}»</h2>
@@ -222,6 +241,9 @@
             <label for="f-title">Título</label>
             <input type="text" id="f-title" name="title" value="{{ item.title }}" required>
         </div>
+        {% if request.state.desktop_player and tipo in ('videojuego','pelicula','serie') %}
+        {% with player_kind=tipo, saved_file=player_link.path if player_link else '' %}{% include "_local_file.html" %}{% endwith %}
+        {% endif %}
         <div class="field">
             <label for="f-status">Estado</label>
             <select id="f-status" name="status">
@@ -251,7 +273,11 @@
         </div>
         <div class="field full">
             <label for="f-cover">URL de portada</label>
-            <input type="url" id="f-cover" name="cover_url" value="{{ item.cover_url or '' }}" placeholder="https://...">
+            <input type="url" id="f-cover" name="cover_url" value="{{ item.cover_url if item.cover_url and not item.cover_url.startswith('/manual-cover/') else '' }}" placeholder="https://...">
+            {% if item.cover_url and item.cover_url.startswith('/manual-cover/') %}
+            <label class="inline-check"><input type="checkbox" name="remove_cover" value="true"> Remove uploaded cover</label>
+            {% endif %}
+            {% include "_entry_cover.html" %}
         </div>
         <div class="field full">
             <label for="f-genres">Géneros (separados por coma)</label>
@@ -290,7 +316,7 @@
         {% elif tipo == "videojuego" %}
         <div class="field">
             <label for="f-hltb">Horas (HowLongToBeat)</label>
-            <input type="number" step="any" id="f-hltb" name="hltb_hours" value="{{ item.hltb_hours or '' }}">
+            <input type="number" step="any" id="f-hltb" name="hltb_hours" value="{{ item.hltb_hours if item.hltb_hours is not none else '' }}">
         </div>
         {% endif %}
         <div class="field full">

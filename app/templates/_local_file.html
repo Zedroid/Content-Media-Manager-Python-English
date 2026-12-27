@@ -1,0 +1,11 @@
+<div class="field full wide local-file" data-local-kind="{{ player_kind }}">
+    <label for="file-{{ player_kind or 'new' }}"><span data-file-label>Local file</span> <span class="subtle">· Optional</span></label>
+    <div class="local-row">
+        <input type="text" readonly id="file-{{ player_kind or 'new' }}" value="{{ saved_file }}" title="{{ saved_file }}" placeholder="No file linked">
+        <button type="button" class="ghost small" data-browse>Browse…</button>
+        <button type="button" class="quiet small" data-unlink hidden>Unlink</button>
+    </div>
+    <input type="hidden" name="file_token" autocomplete="off">
+    <input type="hidden" name="unlink_file" value="false" autocomplete="off">
+    <div role="status" class="subtle"></div>
+</div>

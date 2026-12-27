@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="{{ 'en' if english() and (request.url.path in ('/', '/catalogo', '/cuentas', '/listas') or request.url.path.startswith('/listas/')) else 'es' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -7,7 +7,7 @@
        manifest; app.js lo sincroniza con el tema vigente. [R3-M26] #}
     <meta name="theme-color" content="#140b05">
     <meta name="color-scheme" content="dark light">
-    <title>{% block title %}Catálogo de Medios{% endblock %}</title>
+    <title>{% block title %}{{ tr('Catálogo de Medios') }}{% endblock %}</title>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
     <link rel="manifest" href="/static/manifest.webmanifest">
@@ -16,8 +16,12 @@
     {# Bloqueante a propósito (sin defer): fija el tema antes de pintar, para
        no ver un parpadeo del claro. Es un archivo y no un <script> en línea
        porque la CSP ya no admite 'unsafe-inline' en scripts. [R3-B6] #}
+    <link rel="stylesheet" href="{{ static_url('css/manual-entry.css') }}">
     <script src="{{ static_url('js/tema.js') }}"></script>
     <script src="{{ static_url('js/htmx.min.js') }}" defer></script>
+    {% if manual is defined and manual %}
+    <link rel="stylesheet" href="{{ static_url('css/manual-order.css') }}">
+    {% endif %}
 </head>
 <body>
 {% from "_icons.html" import icon %}
@@ -31,55 +35,52 @@
    su lista, acabarían divergiendo igual que divergieron las etiquetas de
    estado entre el router y las tarjetas. #}
 {% macro navlink(href, ico, label, activo, cls="") -%}
-<a href="{{ href }}" class="navlink{{ ' ' ~ cls if cls else '' }}{{ ' active' if activo else '' }}"{% if activo %} aria-current="page"{% endif %}>{{ icon(ico, 18) }}<span>{{ label }}</span></a>
-{%- endmacro %}
+<a href="{{ href }}" class="navlink{{ ' ' ~ cls if cls else '' }}{{ ' active' if activo else '' }}"{% if activo %} aria-current="page"{% endif %}>{{ icon(ico, 18) }}<span>{{ label }}</span></a>{%- endmacro %}
 
 {% macro enlaces_biblioteca() -%}
-{{ navlink("/catalogo", "library-big", "Todo", en_catalogo and not active_type and path.startswith('/catalogo')) }}
-{{ navlink("/catalogo?tipo=libro", "book-open", "Libros", en_catalogo and active_type == 'libro', "t-libro") }}
-{{ navlink("/catalogo?tipo=pelicula", "film", "Películas", en_catalogo and active_type == 'pelicula', "t-pelicula") }}
-{{ navlink("/catalogo?tipo=serie", "tv", "Series", en_catalogo and active_type == 'serie', "t-serie") }}
-{{ navlink("/catalogo?tipo=videojuego", "gamepad-2", "Juegos", en_catalogo and active_type == 'videojuego', "t-videojuego") }}
-{{ navlink("/catalogo?tipo=podcast", "podcast", "Podcasts", en_catalogo and active_type == 'podcast', "t-podcast") }}
-{%- endmacro %}
+{{ navlink("/catalogo", "library-big", tr('Todo'), en_catalogo and not active_type and path.startswith('/catalogo')) }}
+{{ navlink("/catalogo?tipo=libro", "book-open", tr('Libros'), en_catalogo and active_type == 'libro', "t-libro") }}
+{{ navlink("/catalogo?tipo=pelicula", "film", tr('Películas'), en_catalogo and active_type == 'pelicula', "t-pelicula") }}
+{{ navlink("/catalogo?tipo=serie", "tv", tr('Series'), en_catalogo and active_type == 'serie', "t-serie") }}
+{{ navlink("/catalogo?tipo=videojuego", "gamepad-2", tr('Juegos'), en_catalogo and active_type == 'videojuego', "t-videojuego") }}
+{{ navlink("/catalogo?tipo=podcast", "podcast", "Podcasts", en_catalogo and active_type == 'podcast', "t-podcast") }}{%- endmacro %}
 
 {% macro enlaces_organizar() -%}
-{{ navlink("/listas", "list", "Listas", path.startswith('/listas')) }}
-{{ navlink("/actividad", "notebook-pen", "Diario", path.startswith('/actividad')) }}
-{{ navlink("/calendario", "calendar", "Calendario", path.startswith('/calendario')) }}
-{{ navlink("/estadisticas", "chart-column", "Estadísticas", path.startswith('/estadisticas')) }}
-{%- endmacro %}
+{{ navlink("/listas", "list", tr('Listas'), path.startswith('/listas')) }}
+{{ navlink("/actividad", "notebook-pen", tr('Diario'), path.startswith('/actividad')) }}
+{{ navlink("/calendario", "calendar", tr('Calendario'), path.startswith('/calendario')) }}
+{{ navlink("/estadisticas", "chart-column", tr('Estadísticas'), path.startswith('/estadisticas')) }}{%- endmacro %}
 
 {% macro enlaces_sistema() -%}
-{{ navlink("/importar", "upload", "Importar", path.startswith('/importar')) }}
-{{ navlink("/generos", "tags", "Géneros", path.startswith('/generos')) }}
-{{ navlink("/estado", "activity", "Estado", path.startswith('/estado')) }}
-{%- endmacro %}
+{{ navlink("/importar", "upload", tr('Importar'), path.startswith('/importar')) }}
+{{ navlink("/generos", "tags", tr('Géneros'), path.startswith('/generos')) }}
+{{ navlink("/estado", "activity", tr('Estado'), path.startswith('/estado')) }}{%- endmacro %}
 
-<a href="#contenido" class="skip-link">Saltar al contenido</a>
+<a href="#contenido" class="skip-link">{{ tr('Saltar al contenido') }}</a>
 
 <div class="shell{% if not cuenta %} shell-sin-cuenta{% endif %}">
     {# ---------- Barra lateral (escritorio) ---------- #}
-    <aside class="sidebar" aria-label="Navegación principal">
+    <aside class="sidebar" aria-label="{{ tr('Navegación principal') }}">
         <a href="/" class="brand">
             <span class="brand-mark">{{ icon("library-big", 18) }}</span>
-            <span class="brand-text">Catálogo<small>de medios</small></span>
+            <span class="brand-text">{% if english() %}Media<small>Catalog</small>{% else %}Catálogo<small>de medios</small>{% endif %}</span>
         </a>
 
         {% if cuenta %}
         <form method="get" action="/catalogo" class="sidebar-search" role="search">
             {{ icon("search", 15) }}
-            <input type="search" name="buscar" placeholder="Buscar en tu catálogo" aria-label="Buscar en tu catálogo" data-hotkey-search autocomplete="off">
+            <input type="search" name="buscar" placeholder="{{ tr('Buscar en tu catálogo') }}" aria-label="{{ tr('Buscar en tu catálogo') }}" data-hotkey-search autocomplete="off">
             <kbd>/</kbd>
         </form>
 
+        <button type="button" class="ghost entry-side" data-open-dialog="#entry-dialog">{{ icon("plus", 16) }} Add manually <kbd>M</kbd></button>
         <nav class="sidebar-nav">
-            {{ navlink("/", "layout-dashboard", "Inicio", path == '/') }}
-            <p class="nav-group">Biblioteca</p>
+            {{ navlink("/", "layout-dashboard", tr('Inicio'), path == '/') }}
+            <p class="nav-group">{{ tr('Biblioteca') }}</p>
             {{ enlaces_biblioteca() }}
-            <p class="nav-group">Organizar</p>
+            <p class="nav-group">{{ tr('Organizar') }}</p>
             {{ enlaces_organizar() }}
-            <p class="nav-group">Herramientas</p>
+            <p class="nav-group">{{ tr('Herramientas') }}</p>
             {{ enlaces_sistema() }}
         </nav>
         {% endif %}
@@ -90,15 +91,15 @@
                selector de cuentas es None, que es la única página sin cuenta
                abierta. #}
             {% if cuenta %}
-            <a href="/cuentas/ajustes" class="cuenta-chip{{ ' active' if path.startswith('/cuentas') else '' }}" title="Tu cuenta: {{ cuenta.nombre }}">
+            <a href="/cuentas/ajustes" class="cuenta-chip{{ ' active' if path.startswith('/cuentas') else '' }}" title="{{ tr('Tu cuenta') }}: {{ cuenta.nombre }}">
                 <span class="avatar avatar-sm" style="--h: {{ (cuenta.nombre|length * 47 + cuenta.id * 83) % 360 }}">{{ cuenta.nombre[0]|upper }}</span>
-                <span class="cuenta-chip-nombre">{{ cuenta.nombre }}<small>Tu cuenta</small></span>
+                <span class="cuenta-chip-nombre">{{ cuenta.nombre }}<small>{{ tr('Tu cuenta') }}</small></span>
             </a>
             {% endif %}
             {% if cuenta %}
-            <button type="button" class="quiet icon-btn" data-open-dialog="#atajos" title="Atajos de teclado (?)" aria-label="Atajos de teclado">{{ icon("keyboard", 17) }}</button>
+            <button type="button" class="quiet icon-btn" data-open-dialog="#atajos" title="{{ tr('Atajos de teclado') }} (?)" aria-label="{{ tr('Atajos de teclado') }}">{{ icon("keyboard", 17) }}</button>
             {% endif %}
-            <button type="button" class="quiet icon-btn theme-toggle" title="Cambiar entre oscuro y claro (t)" aria-label="Cambiar entre oscuro y claro">
+            <button type="button" class="quiet icon-btn theme-toggle" title="{{ tr('Cambiar entre oscuro y claro') }} (t)" aria-label="{{ tr('Cambiar entre oscuro y claro') }}">
                 {{ icon("sun", 17, cls="theme-icon-sun") }}
                 {{ icon("moon", 17, cls="theme-icon-moon") }}
             </button>
@@ -109,13 +110,14 @@
     <header class="topbar">
         <a href="/" class="brand">
             <span class="brand-mark">{{ icon("library-big", 16) }}</span>
-            <span class="brand-text">Catálogo</span>
+            <span class="brand-text">{{ tr('Catálogo') }}</span>
         </a>
         {% if cuenta %}
-        <a href="/catalogo" class="ghost icon-btn btn" aria-label="Buscar en tu catálogo" title="Buscar">{{ icon("search", 17) }}</a>
-        <a href="/cuentas/ajustes" class="avatar avatar-sm" style="--h: {{ (cuenta.nombre|length * 47 + cuenta.id * 83) % 360 }}" title="Tu cuenta: {{ cuenta.nombre }}" aria-label="Tu cuenta">{{ cuenta.nombre[0]|upper }}</a>
+        <button type="button" class="ghost small" data-open-dialog="#entry-dialog" aria-label="Add manually">{{ icon("plus", 16) }} Add</button>
+        <a href="/catalogo" class="ghost icon-btn btn" aria-label="{{ tr('Buscar en tu catálogo') }}" title="{{ tr('Buscar') }}">{{ icon("search", 17) }}</a>
+        <a href="/cuentas/ajustes" class="avatar avatar-sm" style="--h: {{ (cuenta.nombre|length * 47 + cuenta.id * 83) % 360 }}" title="{{ tr('Tu cuenta') }}: {{ cuenta.nombre }}" aria-label="{{ tr('Tu cuenta') }}">{{ cuenta.nombre[0]|upper }}</a>
         {% endif %}
-        <button type="button" class="ghost icon-btn theme-toggle" title="Cambiar entre oscuro y claro" aria-label="Cambiar entre oscuro y claro">
+        <button type="button" class="ghost icon-btn theme-toggle" title="{{ tr('Cambiar entre oscuro y claro') }}" aria-label="{{ tr('Cambiar entre oscuro y claro') }}">
             {{ icon("sun", 17, cls="theme-icon-sun") }}
             {{ icon("moon", 17, cls="theme-icon-moon") }}
         </button>
@@ -130,50 +132,63 @@
 {# ---------- Barra inferior (móvil): los cuatro sitios a los que más se va,
    y "Más" para el resto. Once iconos en fila no caben en un teléfono:
    la versión anterior desbordaba la pantalla de lado. ---------- #}
-<nav class="tabbar" aria-label="Navegación">
-    {{ navlink("/", "layout-dashboard", "Inicio", path == '/') }}
-    {{ navlink("/catalogo" ~ ("?tipo=" ~ active_type if active_type else ""), "library-big", "Catálogo", en_catalogo) }}
-    {{ navlink("/listas", "list", "Listas", path.startswith('/listas')) }}
-    {{ navlink("/actividad", "notebook-pen", "Diario", path.startswith('/actividad')) }}
-    <button type="button" class="navlink{{ ' active' if path.startswith(('/estadisticas', '/calendario', '/importar', '/estado', '/generos')) else '' }}" data-open-dialog="#nav-mas" aria-haspopup="dialog">{{ icon("menu", 18) }}<span>Más</span></button>
+<nav class="tabbar" aria-label="{{ tr('Navegación') }}">
+    {{ navlink("/", "layout-dashboard", tr('Inicio'), path == '/') }}
+    {{ navlink("/catalogo" ~ ("?tipo=" ~ active_type if active_type else ""), "library-big", tr('Catálogo'), en_catalogo) }}
+    {{ navlink("/listas", "list", tr('Listas'), path.startswith('/listas')) }}
+    {{ navlink("/actividad", "notebook-pen", tr('Diario'), path.startswith('/actividad')) }}
+    <button type="button" class="navlink{{ ' active' if path.startswith(('/estadisticas', '/calendario', '/importar', '/estado', '/generos')) else '' }}" data-open-dialog="#nav-mas" aria-haspopup="dialog">{{ icon("menu", 18) }}<span>{{ tr('Más') }}</span></button>
 </nav>
 
-<dialog id="nav-mas" class="sheet" aria-label="Más secciones">
+<dialog id="nav-mas" class="sheet" aria-label="{{ tr('Más secciones') }}">
     {# Botón de verdad (antes un div con clic): se alcanza con Tab y cierra la
        hoja con Intro o Espacio. [R3-B30] #}
+    {% if english() %}
+    <button type="button" class="sheet-handle" data-close-dialog aria-label="Close"></button>
+    {% else %}
     <button type="button" class="sheet-handle" data-close-dialog aria-label="Cerrar"></button>
-    <p class="nav-group">Biblioteca</p>
+    {% endif %}
+    <p class="nav-group">{{ tr('Biblioteca') }}</p>
     <div class="sheet-grid">{{ enlaces_biblioteca() }}</div>
-    <p class="nav-group">Organizar</p>
+    <p class="nav-group">{{ tr('Organizar') }}</p>
     <div class="sheet-grid">{{ enlaces_organizar() }}</div>
-    <p class="nav-group">Herramientas</p>
-    <div class="sheet-grid">{{ enlaces_sistema() }}{{ navlink("/cuentas/ajustes", "user", "Tu cuenta", path.startswith('/cuentas')) }}</div>
+    <p class="nav-group">{{ tr('Herramientas') }}</p>
+    <div class="sheet-grid">{{ enlaces_sistema() }}{{ navlink("/cuentas/ajustes", "user", tr('Tu cuenta'), path.startswith('/cuentas')) }}</div>
 </dialog>
 
+{% include "_manual_entry.html" %}
+{% if request.state.desktop_player %}
+<script src="{{ static_url('js/local-player.js') }}" defer></script>
+{% endif %}
+<script src="{{ static_url('js/manual-entry.js') }}" defer></script>
 <dialog id="atajos" aria-labelledby="atajos-titulo">
-    <button type="button" class="quiet icon-btn dialog-close" data-close-dialog aria-label="Cerrar">{{ icon("x", 16) }}</button>
-    <h2 id="atajos-titulo">{{ icon("keyboard") }} Atajos de teclado</h2>
+    <button type="button" class="quiet icon-btn dialog-close" data-close-dialog aria-label="{{ tr('Cerrar') }}">{{ icon("x", 16) }}</button>
+    <h2 id="atajos-titulo">{{ icon("keyboard") }} {{ tr('Atajos de teclado') }}</h2>
     <dl class="shortcut-list">
-        <dt><kbd>/</kbd></dt><dd>Buscar en tu catálogo</dd>
-        <dt><kbd>n</kbd></dt><dd>Añadir algo nuevo (en el catálogo)</dd>
-        <dt><kbd>e</kbd></dt><dd>Editar (en la ficha)</dd>
-        <dt><kbd>t</kbd></dt><dd>Cambiar tema claro/oscuro</dd>
-        <dt><kbd>g</kbd> <kbd>i</kbd></dt><dd>Ir a Inicio</dd>
-        <dt><kbd>g</kbd> <kbd>c</kbd></dt><dd>Todo el catálogo</dd>
-        <dt><kbd>g</kbd> <kbd>l</kbd> <kbd>p</kbd> <kbd>s</kbd> <kbd>j</kbd> <kbd>o</kbd></dt><dd>Libros, películas, series, juegos, podcasts</dd>
-        <dt><kbd>g</kbd> <kbd>y</kbd></dt><dd>Listas</dd>
-        <dt><kbd>g</kbd> <kbd>d</kbd></dt><dd>Diario</dd>
-        <dt><kbd>g</kbd> <kbd>k</kbd></dt><dd>Calendario</dd>
-        <dt><kbd>g</kbd> <kbd>e</kbd></dt><dd>Estadísticas</dd>
-        <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
+        <dt><kbd>/</kbd></dt><dd>{{ tr('Buscar en tu catálogo') }}</dd>
+        <dt><kbd>m</kbd></dt><dd>Add manually · Ctrl + Enter to save</dd>
+        <dt><kbd>n</kbd></dt><dd>{{ tr('Añadir algo nuevo (en el catálogo)') }}</dd>
+        <dt><kbd>e</kbd></dt><dd>{{ tr('Editar (en la ficha)') }}</dd>
+        <dt><kbd>t</kbd></dt><dd>{{ tr('Cambiar tema claro/oscuro') }}</dd>
+        <dt><kbd>g</kbd> <kbd>i</kbd></dt><dd>{{ tr('Ir a Inicio') }}</dd>
+        <dt><kbd>g</kbd> <kbd>c</kbd></dt><dd>{{ tr('Todo el catálogo') }}</dd>
+        <dt><kbd>g</kbd> <kbd>l</kbd> <kbd>p</kbd> <kbd>s</kbd> <kbd>j</kbd> <kbd>o</kbd></dt><dd>{{ tr('Libros, películas, series, juegos, podcasts') }}</dd>
+        <dt><kbd>g</kbd> <kbd>y</kbd></dt><dd>{{ tr('Listas') }}</dd>
+        <dt><kbd>g</kbd> <kbd>d</kbd></dt><dd>{{ tr('Diario') }}</dd>
+        <dt><kbd>g</kbd> <kbd>k</kbd></dt><dd>{{ tr('Calendario') }}</dd>
+        <dt><kbd>g</kbd> <kbd>e</kbd></dt><dd>{{ tr('Estadísticas') }}</dd>
+        <dt><kbd>?</kbd></dt><dd>{{ tr('Esta ayuda') }}</dd>
     </dl>
 </dialog>
 {% endif %}
 
 {# Única región viva de los avisos: los toasts de dentro no llevan role, o el
    lector los anunciaría dos veces. [R3-B31] #}
-<div id="toasts" class="toasts" role="region" aria-label="Avisos" aria-live="polite"></div>
+<div id="toasts" class="toasts" role="region" aria-label="{{ tr('Avisos') }}" aria-live="polite"></div>
 <script src="{{ static_url('js/app.js') }}"></script>
 {% block scripts %}{% endblock %}
+{% if manual is defined and manual %}
+<script src="{{ static_url('js/manual-order.js') }}" defer></script>
+{% endif %}
 </body>
 </html>

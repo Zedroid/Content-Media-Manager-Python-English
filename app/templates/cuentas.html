@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}¿Quién eres? · Catálogo{% endblock %}
+{% block title %}{{ tr('¿Quién eres?') }} · {{ tr('Catálogo') }}{% endblock %}
 {% block content %}
 
 {# Esta pantalla no enseña NADA de ninguna cuenta: solo el nombre y si lleva
@@ -9,8 +9,8 @@
    entrara sin permiso. #}
 <header class="cuentas-hero">
     <span class="brand-mark">{{ icon("library-big", 26) }}</span>
-    <h1>¿Quién eres?</h1>
-    <p class="lead hint">Cada persona de la casa tiene su propio catálogo.</p>
+    <h1>{{ tr('¿Quién eres?') }}</h1>
+    <p class="lead hint">{{ tr('Cada persona de la casa tiene su propio catálogo.') }}</p>
 </header>
 
 <section class="cuentas">
@@ -22,29 +22,29 @@
             {% if u.tiene_password %}
             <label class="cuenta-password">
                 {{ icon("lock", 13) }}
-                <input type="password" name="password" placeholder="Contraseña" autocomplete="current-password" required aria-label="Contraseña de {{ u.nombre }}">
+                <input type="password" name="password" placeholder="{{ tr('Contraseña') }}" autocomplete="current-password" required aria-label="{{ tr('Contraseña de') }} {{ u.nombre }}">
             </label>
             {% else %}
-            <span class="subtle">Entra sin contraseña</span>
+            <span class="subtle">{{ tr('Entra sin contraseña') }}</span>
             {% endif %}
         </div>
         <button type="submit" class="small">
-            {% if actual and actual.id == u.id %}Seguir{% else %}Entrar{% endif %} {{ icon("arrow-right", 14) }}
+            {% if actual and actual.id == u.id %}{{ tr('Seguir') }}{% else %}{{ tr('Entrar') }}{% endif %} {{ icon("arrow-right", 14) }}
         </button>
     </form>
     {% endfor %}
 </section>
 
 <section class="card">
-    <h2>{{ icon("user-plus") }} Nueva cuenta</h2>
+    <h2>{{ icon("user-plus") }} {{ tr('Nueva cuenta') }}</h2>
     <form method="post" action="/cuentas" class="toolbar">
-        <input type="text" name="nombre" placeholder="Nombre" class="grow" required maxlength="60" aria-label="Nombre">
-        <input type="password" name="password" placeholder="Contraseña (opcional, mín. 8)" autocomplete="new-password" minlength="8" class="grow" aria-label="Contraseña (opcional, mínimo 8 caracteres)">
-        <button type="submit">{{ icon("plus", 14) }} Crear</button>
+        <input type="text" name="nombre" placeholder="{{ tr('Nombre') }}" class="grow" required maxlength="60" aria-label="{{ tr('Nombre') }}">
+        <input type="password" name="password" placeholder="{{ tr('Contraseña (opcional, mín. 8)') }}" autocomplete="new-password" minlength="8" class="grow" aria-label="{{ tr('Contraseña (opcional, mínimo 8 caracteres)') }}">
+        <button type="submit">{{ icon("plus", 14) }} {{ tr('Crear') }}</button>
     </form>
     <p class="subtle" style="margin:.8rem 0 0">
-        Nadie ve ni toca el catálogo de los demás. Sin contraseña se entra de un
-        clic, que es lo cómodo en casa; con ella, nadie puede abrir tu cuenta sin saberla.
+        {% if english() %}Set a password to limit access. Anyone using the app can open an account that has no password.{% else %}Nadie ve ni toca el catálogo de los demás. Sin contraseña se entra de un
+        clic, que es lo cómodo en casa; con ella, nadie puede abrir tu cuenta sin saberla.{% endif %}
     </p>
 </section>
 

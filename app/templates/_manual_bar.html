@@ -1,0 +1,36 @@
+{% if not manual.available %}
+<p class="hint" role="alert">Saved positions are unavailable. Check the manual-order.sqlite3 file in the data folder and restart the catalog.</p>
+{% elif manual.total > 1 %}
+<div class="mo-bar" id="mo-bar" data-revision="{{ manual.revision }}" data-offset="{{ manual.offset }}" data-size="{{ manual.size }}"
+     data-collection="{{ manual.collection }}" data-total="{{ manual.total }}">
+    <span class="mo-tip">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M12 2v20M2 12h20m-13-7 3-3 3 3M5 9l-3 3 3 3m4 4 3 3 3-3m4-10 3 3-3 3"/></svg>
+        {% if manual.grouped %}
+        <span>{{ 'Drag or tap a number to reorder within its section.' if english() else 'Arrastra o pulsa un número para ordenar dentro de su sección.' }}</span>
+        {% else %}
+        <span class="mo-mouse">Drag a cover to reorder or click its number to move it.</span><span class="mo-touch">Drag a number to reorder or tap it to choose a position.</span>
+        {% endif %}
+    </span>
+    {% if manual.large %}
+    <a class="btn ghost small" id="mo-expand" href="/catalogo{{ build_qs(request, orden='tipo' if manual.grouped else 'manual', expand=None if manual.expanded else 1) }}">{{ 'Use pages' if manual.expanded else 'Show all' }}</a>
+    {% endif %}
+    <span role="status" id="mo-status" aria-live="polite"></span>
+    <button type="button" class="ghost small" id="mo-undo" disabled>Undo</button>
+</div>
+<dialog class="mo-dialog" id="mo-dialog" aria-labelledby="mo-caption">
+    <form id="mo-form" data-noload>
+        <button type="button" class="quiet icon-btn dialog-close" data-close-dialog aria-label="Close">{{ icon('x', 17) }}</button>
+        <h2 id="mo-caption">Move title</h2>
+        <p class="hint" id="mo-title"></p>
+        <label class="field" for="mo-position">Position from 1 to {{ manual.total }}</label>
+        <div class="mo-row">
+            <input id="mo-position" type="number" inputmode="numeric" min="1" max="{{ manual.total }}" step="1" required>
+            <button type="submit">Move</button>
+        </div>
+        <div class="mo-row">
+            <button type="button" class="ghost small" id="mo-first">Move to top</button>
+            <button type="button" class="ghost small" id="mo-last">Move to bottom</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
